@@ -19,11 +19,13 @@ EXAMPLE USAGE:
 `,
 		"register": `
 EXAMPLE USAGE:
-  Register a new acme-dns account for domain example.org, using acme-dns instance at acmedns.example.org:
-    acme-dns-client register -d example.org -s auth.acmedns.example.org
-  
-  Register a new acme-dns account for domain example.org, allow updates only from 198.51.100.0/24:
-    acme-dns-client register -d example.org -allow 198.51.100.0/24
+  Register a new acme-dns account for domain example.org, using the acme-dns
+  server at acme-dns.example.org and your smbind credentials:
+    acme-dns-client register -d example.org -s https://acme-dns.example.org \
+        -acme-dns-domain acme-dns.example.org \
+        -smbind-user jane.doe -smbind-pass secret -subdomain a097455b
+
+  (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for)
 `}
 )
 
@@ -33,7 +35,7 @@ type UsageFlag struct {
 	Default     string
 }
 
-//PrintFlag prints out the flag name, usage string and default value
+// PrintFlag prints out the flag name, usage string and default value
 func (f *UsageFlag) PrintFlag(max_length int) {
 	// Create format string, used for padding
 	format := fmt.Sprintf("   -%%-%ds %%s", max_length)
@@ -73,11 +75,11 @@ To get help for specific command, use:
 	// Usage examples.
 	fmt.Printf(`
 EXAMPLE USAGE:
-  Register a new acme-dns account for domain example.org:
-    acme-dns-client register -d example.org
-  
-  Register a new acme-dns account for domain example.org, allow updates only from 198.51.100.0/24:
-    acme-dns-client register -d example.org -allow 198.51.100.0/24
+  Create an acme-dns account for domain example.org using smbind credentials:
+    acme-dns-client register -d example.org -acme-dns-domain acme.example.org \
+        -smbind-user jane.doe -smbind-pass secret -subdomain a097455b
+
+  (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for)
 
   Check the configuration of example.org and the corresponding acme-dns account:
     acme-dns-client check -d example.org
@@ -98,9 +100,6 @@ func FSUsage(fset *flag.FlagSet) func() {
 		flags := make([]UsageFlag, 0)
 		max_length := 0
 		fset.VisitAll(func(f *flag.Flag) {
-			if f.Name == "dangerous" {
-				return
-			}
 			flags = append(flags, UsageFlag{
 				Name:        f.Name,
 				Description: f.Usage,

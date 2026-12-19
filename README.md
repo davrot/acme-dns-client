@@ -6,14 +6,21 @@ configuration.
 
 ## Installation
 
-- [Download](https://github.com/acme-dns/acme-dns-client/releases/latest) a prebuilt binary from 
-  [releases page](https://github.com/acme-dns/acme-dns-client/releases/latest), unpack and run!
+This fork of [acme-dns-client](https://github.com/acme-dns/acme-dns-client) only works with the
+[acme-dns-smbind](https://github.com/davrot/acme-dns-smbind) server: it uses your smbind
+credentials as the API credentials and does not speak the upstream registration protocol.
+There are no prebuilt binaries, build it from source (a Go toolchain is required, the module
+targets Go 1.15 but any recent version works):
 
-  _or_
-- If you have recent go compiler installed: `go get -u github.com/acme-dns/acme-dns-client` (the same command works for updating)
+```
+git clone https://github.com/davrot/acme-dns-client
+cd acme-dns-client
+go build
+sudo mv acme-dns-client /usr/local/bin
+```
 
-  _or_
-- git clone https://github.com/acme-dns/acme-dns-client ; cd acme-dns-client ; go get ; go build
+It is designed to run on the same machine as Certbot, since it reads Certbot's configuration
+and acts as its authentication hook.
 
 ## Features
 
@@ -21,7 +28,7 @@ configuration.
 - Guided CNAME record creation
 - Guided CAA record creation
 - Modular ACME client support for CAA record creation guidance (for ACME-CAA accounturi)
-- Configuration checks to ensure operation (CNAME record, account exisence)
+- Configuration checks to ensure operation (CNAME record, account existence)
 - Interactive setup
 
 ## Example usage with Certbot
@@ -79,17 +86,17 @@ would stop and ask for manual confirmation.
 ## Usage
 
 ```
-acme-dns-client - v0.1
+acme-dns-client - v0.3
 
-Usage:  acme-dns-client COMMAND [OPTIONS]
+Usage:	acme-dns-client COMMAND [OPTIONS]
 
 Commands:
-  register              Register a new acme-dns account for a domain
-  check                 Check the configuration and settings of existing acme-dns accounts
-  list                  List all the existing acme-dns accounts and perform simple CNAME checks for them
+  register		Register a new acme-dns account for a domain
+  check			Check the configuration and settings of existing acme-dns accounts
+  list			List all the existing acme-dns accounts and perform simple CNAME checks for them
 
 Options:
-  --help                Print this help text
+  --help		Print this help text
 
 To get help for specific command, use:
   acme-dns-client COMMAND --help
