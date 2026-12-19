@@ -2,8 +2,8 @@
 
 Client for the [acme-dns-smbind](https://github.com/davrot/acme-dns-smbind) server: it uses
 your **smbind credentials** as the API credentials (the server performs a smbind zone-permission
-check on every update and issues no credentials of its own) and acts as a Certbot auth/reauth
-hook for **dns-01** challenges.
+check **and a per-site CNAME check** on every update and issues no credentials of its own) and
+acts as a Certbot auth/reauth hook for **dns-01** challenges.
 
 This fork is tuned for the **University of Bremen** deployment: the acme-dns server at
 **`acme.uni-bremen.de`** (smbind zone at [smbind.zfn.uni-bremen.de](https://smbind.zfn.uni-bremen.de/))
@@ -204,10 +204,12 @@ This saves an acme-dns account locally for `your-site.uni-bremen.de` (in
 `/etc/acmedns/clientstorage.json`, mode 0600; override the location with the
 `ACME_DNS_STORAGE` environment variable) using your **smbind** user, password and the
 acme-dns subdomain. There is no registration call to the server: the acme-dns-smbind server
-checks on every update that your smbind account is allowed to modify the
-`acme.uni-bremen.de` zone, and declines the update otherwise. (Your smbind account therefore
-needs **modify** rights on the `acme.uni-bremen.de` zone — request them if you don't have
-them.)
+checks on every update that (1) your smbind account is allowed to modify the **zone containing
+your site** and (2) your site's `_acme-challenge` record CNAMEs to the subdomain's label,
+and declines the update otherwise. (Your smbind account therefore needs **modify** rights on
+**your own site's zone** — the same rights you already have for its A records. You do **not**
+need any rights on the `acme.uni-bremen.de` zone itself; see the
+[server's permission model](https://github.com/davrot/acme-dns-smbind#permission-model).)
 
 Any of `-smbind-user`, `-smbind-pass`, `-subdomain` that are not given will be prompted for
 interactively. `-s` defaults to `https://acme.uni-bremen.de` and `-acme-dns-domain` defaults

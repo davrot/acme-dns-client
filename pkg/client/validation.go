@@ -24,8 +24,7 @@ func (c *AcmednsClient) Validation() bool {
 		PrintError(fmt.Sprintf("Domain %s does not have acme-dns account registered for it. Validation failed.", domain), 0)
 		return false
 	}
-	client := goacmedns.NewClient(acct.ServerURL)
-	err = client.UpdateTXTRecord(acct, token)
+	err = c.updateTXT(acct, domain, token)
 	if err != nil {
 		PrintError(fmt.Sprintf("Validation failed: %s", err), 0)
 		return false

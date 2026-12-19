@@ -91,7 +91,6 @@ func (c *AcmednsClient) monitorCAARecordChange(domain string) bool {
 		}
 		printPauseCounter(15)
 	}
-	return false
 }
 
 func (c *AcmednsClient) monitorCNAMERecordChange(domain string, target string) bool {
@@ -119,7 +118,6 @@ func (c *AcmednsClient) monitorCNAMERecordChange(domain string, target string) b
 		}
 		printPauseCounter(15)
 	}
-	return false
 }
 
 func (c *AcmednsClient) findACMEAccounts() []integration.ACMEAccount {
