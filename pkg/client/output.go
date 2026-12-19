@@ -72,6 +72,23 @@ func YesNoPrompt(question string, defVal bool) bool {
 	return defVal
 }
 
+// TextPrompt asks the user for a line of input, falling back to defVal when
+// the input is empty.
+func TextPrompt(question string, defVal string) string {
+	if defVal != "" {
+		fmt.Printf("%s [%s]: ", question, defVal)
+	} else {
+		fmt.Printf("%s: ", question)
+	}
+	reader := bufio.NewReader(os.Stdin)
+	inp, _ := reader.ReadString('\n')
+	inp = strings.TrimSpace(inp)
+	if inp == "" {
+		return defVal
+	}
+	return inp
+}
+
 func (c *ConfigurationState) PrintACMEAccountInfo(accs []integration.ACMEAccount) {
 	if len(accs) > 0 {
 		fmt.Printf("\n - ACME accounts found on the system:\n")
@@ -87,7 +104,7 @@ func (c *ConfigurationState) PrintACMEAccountInfo(accs []integration.ACMEAccount
 
 func printPauseCounter(seconds int) {
 	for i := 0; i < seconds; i++ {
-		fmt.Fprintf(os.Stderr, "%sWaiting for %d seconds... Press Ctrl + C to abort and exit.", TERMINAL_CLEAR_LINE, seconds - i)
+		fmt.Fprintf(os.Stderr, "%sWaiting for %d seconds... Press Ctrl + C to abort and exit.", TERMINAL_CLEAR_LINE, seconds-i)
 		time.Sleep(1 * time.Second)
 	}
 	fmt.Fprintf(os.Stderr, "%s", TERMINAL_CLEAR_LINE)

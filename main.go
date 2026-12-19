@@ -11,9 +11,18 @@ import (
 )
 
 const (
-	storagepath = "/etc/acmedns/clientstorage.json"
-	VERSION     = "0.3"
+	VERSION = "0.3"
 )
+
+// storagepath is the location of the client storage file. It can be
+// overridden with the ACME_DNS_STORAGE environment variable (useful for
+// testing and for running without access to /etc).
+var storagepath = func() string {
+	if p := os.Getenv("ACME_DNS_STORAGE"); p != "" {
+		return p
+	}
+	return "/etc/acmedns/clientstorage.json"
+}()
 
 func main() {
 	conf := client.NewAcmednsConfig()
@@ -28,15 +37,20 @@ func main() {
 	checkFlags.Usage = FSUsage(checkFlags)
 
 	registerFlags := flag.NewFlagSet("register", flag.ExitOnError)
-	registerFlags.BoolVar(&conf.Dangerous, "dangerous", false, "Acknowledgement that this is a dangerous action")
 	registerFlags.BoolVar(&conf.Verbose, "v", false, "Verbose output")
 	registerFlags.BoolVar(&conf.Debug, "vv", false, "Very verbose (DEBUG) output")
 	registerFlags.StringVar(&conf.DNSServer, "ns", "1.1.1.1:53", "Fallback DNS server and port to use for lookups")
 	registerFlags.StringVar(&conf.Domain, "d", "", "Target domain name")
 	registerFlags.StringVar(&conf.Server, "s",
 		"https://auth.acme-dns.io", "Acme-dns server instance to use")
-	registerFlags.StringVar(&conf.AllowList, "allow", "",
-		"Comma separated allowlist of CIDR masks that are allowed use this acme-dns account. (Default: allow from all)")
+	registerFlags.StringVar(&conf.SmbindUser, "smbind-user", "",
+		"smbind username used for the acme-dns-smbind permission check (prompted if empty)")
+	registerFlags.StringVar(&conf.SmbindPass, "smbind-pass", "",
+		"smbind password used for the acme-dns-smbind permission check (prompted if empty)")
+	registerFlags.StringVar(&conf.Subdomain, "subdomain", "",
+		"acme-dns subdomain label under the acme-dns domain (prompted if empty)")
+	registerFlags.StringVar(&conf.AcmeDnsDomain, "acme-dns-domain", "",
+		"the acme-dns server's domain/zone (e.g. the smbind zone). Defaults to -d")
 
 	registerFlags.Usage = FSUsage(registerFlags)
 
