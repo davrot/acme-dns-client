@@ -122,13 +122,13 @@ func (c *AcmednsClient) Register() bool {
 		if cstate.HasAccountURI() {
 			c.Verbose("CAA accounturi for the domain exists")
 		} else {
-			fmt.Printf(CAA_INFO)
+			fmt.Print(CAA_INFO)
 			if YesNoPrompt("Do you wish to set up a CAA record with accounturi now?", false) {
 				c.CAASetupWizard(c.Config.Domain)
 			}
 		}
 	} else {
-		fmt.Printf(CAA_INFO)
+		fmt.Print(CAA_INFO)
 		if YesNoPrompt("Do you wish to set up a CAA record now?", false) {
 			c.CAASetupWizard(c.Config.Domain)
 		}

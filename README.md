@@ -9,8 +9,7 @@ configuration.
 This fork of [acme-dns-client](https://github.com/acme-dns/acme-dns-client) only works with the
 [acme-dns-smbind](https://github.com/davrot/acme-dns-smbind) server: it uses your smbind
 credentials as the API credentials and does not speak the upstream registration protocol.
-There are no prebuilt binaries, build it from source (a Go toolchain is required, the module
-targets Go 1.15 but any recent version works):
+There are no prebuilt binaries, build it from source (requires Go 1.27 or newer):
 
 ```
 git clone https://github.com/davrot/acme-dns-client

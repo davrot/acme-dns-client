@@ -2,6 +2,7 @@ package dnsclient
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/miekg/dns"
@@ -93,14 +94,7 @@ func (c *Client) getCAACNAMEChain(domain string, cnameChain []string) ([]CAAReco
 
 		case *dns.CNAME:
 			if !in.RecursionAvailable {
-				loop := rr.Hdr.Name == rr.Target
-				for _, seen := range cnameChain {
-					if seen == rr.Target {
-						loop = true
-						break
-					}
-				}
-				if loop {
+				if rr.Hdr.Name == rr.Target || slices.Contains(cnameChain, rr.Target) {
 					return nil, fmt.Errorf("CNAME loop detected in answer to CAA query to domain %s\n", domain)
 				}
 				return c.getCAACNAMEChain(rr.Target, append(cnameChain, domain))
