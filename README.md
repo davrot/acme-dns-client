@@ -1,15 +1,35 @@
 # acme-dns-client
 
-A client software for [acme-dns](https://github.com/joohoi/acme-dns) with emphasis on usability and guidance through
-setup and additional security safeguard mechanisms. It is designed for usage with existing ACME clients with minimal
-configuration.
+Client for the [acme-dns-smbind](https://github.com/davrot/acme-dns-smbind) server: it uses
+your **smbind credentials** as the API credentials (the server performs a smbind zone-permission
+check on every update and issues no credentials of its own) and acts as a Certbot auth/reauth
+hook for **dns-01** challenges.
+
+This fork is tuned for the **University of Bremen** deployment: the acme-dns server at
+**`acme.uni-bremen.de`** (smbind zone at [smbind.zfn.uni-bremen.de](https://smbind.zfn.uni-bremen.de/))
+and **HARICA** as the certificate authority. If your acme-dns server or CA differs, override
+the `-s` / `-acme-dns-domain` flags and see [For other institutions](#for-other-institutions).
+
+> **Examples below:** all examples use the dedicated smbind zone **`acme.uni-bremen.de`** as the
+> acme-dns domain. If a different zone name was chosen, substitute it throughout.
+
+## When you need this (dns-01) vs plain http-01
+
+- **http-01 (default, no acme-dns):** if your host can serve
+  `http://<domain>/.well-known/acme-challenge/`, use plain certbot http-01 — no acme-dns
+  needed at all. University guide:
+  <https://mscneuro.neuro.uni-bremen.de/index.php/AMCE_SSL>
+- **dns-01 (this client):** use it when http-01 is impossible — Docker hosts without port 80
+  exposed, cloud VMs, firewalled or NATed systems, etc.
+- **No challenge at all:** if your domain already has an active **Domain Control Validation
+  (DCV)** in [HARICA CertManager](https://cm.harica.gr/), HARICA reuses that validation and
+  will not ask any ACME challenge — request the certificate directly, no setup needed.
 
 ## Installation
 
-This fork of [acme-dns-client](https://github.com/acme-dns/acme-dns-client) only works with the
-[acme-dns-smbind](https://github.com/davrot/acme-dns-smbind) server: it uses your smbind
-credentials as the API credentials and does not speak the upstream registration protocol.
-There are no prebuilt binaries, build it from source (requires Go 1.27 or newer):
+This client only works with the [acme-dns-smbind](https://github.com/davrot/acme-dns-smbind)
+server; it does not speak the upstream registration protocol. There are no prebuilt binaries,
+build it from source (requires Go 1.27 or newer):
 
 ```
 git clone https://github.com/davrot/acme-dns-client
@@ -21,70 +41,114 @@ sudo mv acme-dns-client /usr/local/bin
 It is designed to run on the same machine as Certbot, since it reads Certbot's configuration
 and acts as its authentication hook.
 
-## Features
+## Step 1 — DNS records (one-time, per domain)
 
-- acme-dns account setup with **smbind credentials** (the server performs a smbind zone-permission check on every update; it issues no credentials of its own)
-- Guided CNAME record creation
-- Guided CAA record creation
-- Modular ACME client support for CAA record creation guidance (for ACME-CAA accounturi)
-- Configuration checks to ensure operation (CNAME record, account existence)
-- Interactive setup
+In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
 
-## Example usage with Certbot
+1. **CNAME** — this is what points the challenge to the acme-dns server:
 
-### 1. Create a new ACME account
+   ```
+   _acme-challenge.your-site.uni-bremen.de.  CNAME  a097455b.acme.uni-bremen.de.
+   ```
+
+   `a097455b` is the **subdomain label** you will register in the next step — pick any unique
+   label (e.g. derived from the hostname). The CNAME *name* must always be
+   `_acme-challenge.your-site.uni-bremen.de.`; only the target changes per site.
+
+2. **CAA (optional)** — restrict your domain's certificates to HARICA:
+
+   ```
+   your-site.uni-bremen.de.  CAA  0 issue "harica.gr"
+   ```
+
+   (No CAA at all also works; a CAA naming a *different* CA would block HARICA.)
+
+You do **not** need an A/AAAA/MX record on the acme-dns domain for this — the server answers
+the challenge TXT itself, and your own zone serves nothing but the CNAME.
+
+## Step 2 — Register the acme-dns account
 
 ```
-# sudo certbot register
-```
-
-This creates a new ACME account that is used internally by Certbot. In case you are not planning to set up
-CAA record, this step can be omitted.
-
-### 2. Create a new acme-dns account for your domain and set it up
-
-```
-# sudo acme-dns-client register -d your.domain.example.org \
-    -s http://acme-dns.your.org:8443 \
-    -acme-dns-domain acme-dns.your.org \
+sudo acme-dns-client register -d your-site.uni-bremen.de \
     -smbind-user your.smbind.user -smbind-pass your-smbind-password \
     -subdomain a097455b
 ```
 
-This saves an acme-dns account locally for `your.domain.example.org` using your **smbind** user, password and the
-acme-dns subdomain. There is no registration call to the server: the acme-dns-smbind server checks on every update
-that your smbind account is allowed to modify the zone of the updated subdomain, and declines the update otherwise.
-Any of `-smbind-user`, `-smbind-pass`, `-subdomain` that are not given will be prompted for interactively.
+This saves an acme-dns account locally for `your-site.uni-bremen.de` (in
+`/etc/acmedns/clientstorage.json`, mode 0600; override the location with the
+`ACME_DNS_STORAGE` environment variable) using your **smbind** user, password and the
+acme-dns subdomain. There is no registration call to the server: the acme-dns-smbind server
+checks on every update that your smbind account is allowed to modify the
+`acme.uni-bremen.de` zone, and declines the update otherwise. (Your smbind account therefore
+needs **modify** rights on the `acme.uni-bremen.de` zone — request them if you don't have
+them.)
 
-For scripted setups, add `-no-prompt`: every prompt is answered "no" without reading stdin, so the CNAME record to
-create is printed and the command exits instead of waiting for it. `register` exits non-zero if the account can't
-be saved.
+Any of `-smbind-user`, `-smbind-pass`, `-subdomain` that are not given will be prompted for
+interactively. `-s` defaults to `https://acme.uni-bremen.de` and `-acme-dns-domain` defaults
+to `-d`; only override them for other acme-dns deployments.
 
-The only DNS records this flow needs are a single `_acme-challenge` **CNAME** in your zone (pointing to the
-subdomain on the acme-dns domain) and the **TXT** record the acme-dns server answers for that subdomain. The server
-stores nothing else, so there is no way to abuse it for anything beyond the ACME challenge.
+For scripted setups, add `-no-prompt`: every prompt is answered "no" without reading stdin, so
+the CNAME record to create is printed and the command exits instead of waiting for it.
+`register` exits non-zero if the account can't be saved.
 
-After account creation, the user is guided through proper CNAME record creation for the main DNS zone for domain
-`your.domain.example.org`.
+The client checks the CNAME for you (and optionally guides you through the CAA record). It
+monitors the DNS records until they are set up correctly.
 
-Optionally the same will be done for CAA record creation. `acme-dns-client` will attempt to read the account URL from
-active Certbot configuration (created in step 1)
+## Step 3 — Get the certificate (Certbot + HARICA)
 
-`acme-dns-client` will monitor the DNS record changes to ensure they are set up correctly.
+1. **Your HARICA ACME account:** log in to
+   [CertManager](https://cm.harica.gr/Login) (Academic Login), open **ACME**, create your
+   endpoint, and note from the **Details** tab:
+   - the **Server URL** (`https://acme.harica.gr/<alias>/directory`),
+   - the **Key ID** and **HMAC Key** (External Account Binding).
 
-### 3. Run Certbot to obtain a new certificate
+   Non-admin users: ask your enterprise admin to create the endpoint. HARICA guides:
+   [ACME Instructions](https://www.harica.gr/en/guides/acme-instructions/),
+   [Flexible ACME](https://www.harica.gr/en/guides/harica-flexible-acme/).
 
-```
-# sudo certbot certonly --manual --preferred-challenges dns \
-    --manual-auth-hook 'acme-dns-client' \
-    --manual-reauth-hook 'acme-dns-client' -d your.domain.example.org 
-```
+2. **Run Certbot** with the client as auth/reauth hook and the dns-01 challenge:
 
-This runs Certbot and instructs it to obtain a new certificate for domain `your.domain.example.org` by using a DNS 
-challenge and `acme-dns-client` as the authenticator. The bare `acme-dns-client` command reads the validation token 
-from Certbot's environment (`ACME_VALIDATION`/`DOMAIN`) and pushes it to the acme-dns server, so it works as both 
-auth and reauth hook. The `--manual-reauth-hook` is required for unattended renewals: without it `certbot renew`
-would stop and ask for manual confirmation.
+   ```
+   sudo certbot certonly --manual --preferred-challenges dns-01 \
+       --manual-auth-hook 'acme-dns-client' \
+       --manual-reauth-hook 'acme-dns-client' \
+       --eab-kid <Key ID> --eab-hmac-key <HMAC Key> \
+       --server <Server URL from CertManager> \
+       --email <your-email> --agree-tos --non-interactive \
+       -d your-site.uni-bremen.de
+   ```
+
+   When Certbot reaches the DNS challenge, the hook runs `acme-dns-client`, which reads the
+   43-character validation token from Certbot's environment (`CERTBOT_VALIDATION` /
+   `CERTBOT_DOMAIN`) and pushes it to the acme-dns server. `--manual-reauth-hook` is required
+   for unattended renewals: without it `certbot renew` would stop and ask for manual
+   confirmation.
+
+   The EAB flags (`--eab-kid` / `--eab-hmac-key`) are only needed for this **first**
+   certificate — Certbot remembers the account (including the EAB) afterwards.
+
+3. **Deploy the certificate** wherever your web server reads it (the university guide shows
+   the Docker/nginx variant; add a `renewal-hooks/deploy` script that reloads your web server,
+   e.g. `docker restart nginx`).
+
+4. **Crontab and forget** — the certbot timer renews automatically; the hooks run
+   unattended. Test with:
+
+   ```
+   sudo certbot renew --dry-run --server <Server URL from CertManager>
+   ```
+
+   Note there is no cleanup step: after each challenge the 43-character TXT remains on the
+   acme-dns server until the next challenge overwrites it. This is by design — the value is a
+   single-use challenge hash and the server stores nothing else.
+
+## Features
+
+- acme-dns account setup with **smbind credentials**
+- Guided CNAME record creation
+- Guided CAA record creation (HARICA: `issue "harica.gr"`)
+- Configuration checks to ensure operation (CNAME record, account existence)
+- Interactive setup, and `-no-prompt` for scripted setups
 
 ## Usage
 
@@ -105,14 +169,15 @@ To get help for specific command, use:
   acme-dns-client COMMAND --help
 
 EXAMPLE USAGE:
-  Create an acme-dns account for domain example.org using smbind credentials:
-    acme-dns-client register -d example.org -acme-dns-domain acme.example.org \
-        -smbind-user jane.doe -smbind-pass secret -subdomain a097455b
+  Create an acme-dns account for domain your-site.uni-bremen.de using your
+  smbind credentials (university defaults: acme-dns at acme.uni-bremen.de):
+    acme-dns-client register -d your-site.uni-bremen.de \
+        -smbind-user your.smbind.user -smbind-pass secret -subdomain a097455b
 
   (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for)
 
-  Check the configuration of example.org and the corresponding acme-dns account:
-    acme-dns-client check -d example.org
+  Check the configuration of your-site.uni-bremen.de and the corresponding acme-dns account:
+    acme-dns-client check -d your-site.uni-bremen.de
 
   Check the configuration of all the domains and acme-dns accounts registered on this machine:
     acme-dns-client check
@@ -121,3 +186,25 @@ EXAMPLE USAGE:
     acme-dns-client register --help
 
 ```
+
+## For other institutions
+
+- **Different acme-dns server:** pass `-s https://your-acme-dns.example` (and
+  `-acme-dns-domain your-acme-dns.example` if the zone differs from the target domain) to
+  `register` — and put the same URL in the `--manual-auth-hook`/`--manual-reauth-hook`
+  commands, e.g. `--manual-auth-hook 'acme-dns-client -s https://your-acme-dns.example'`.
+- **Different CA:** the client is CA-agnostic — it only pushes the challenge TXT. Use your CA's
+  Server URL / EAB values (or none) in the certbot command and set the CAA record to your CA's
+  domain if you use CAA.
+- **Different smbind:** the credentials you pass are sent to the acme-dns-smbind *server*,
+  which checks them against its configured smbind instance — so any user/password valid for
+  that instance's zone works.
+
+## Upstream
+
+This project is a fork of [acme-dns/acme-dns-client](https://github.com/acme-dns/acme-dns-client);
+see upstream for the original design and issue tracker.
+
+## License
+
+acme-dns-client is released under the [MIT License](https://www.opensource.org/licenses/MIT).

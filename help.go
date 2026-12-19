@@ -19,13 +19,13 @@ EXAMPLE USAGE:
 `,
 		"register": `
 EXAMPLE USAGE:
-  Register a new acme-dns account for domain example.org, using the acme-dns
-  server at acme-dns.example.org and your smbind credentials:
-    acme-dns-client register -d example.org -s https://acme-dns.example.org \
-        -acme-dns-domain acme-dns.example.org \
-        -smbind-user jane.doe -smbind-pass secret -subdomain a097455b
+  Register a new acme-dns account for domain your-site.uni-bremen.de, using
+  the university acme-dns server and your smbind credentials:
+    acme-dns-client register -d your-site.uni-bremen.de \
+        -smbind-user your.smbind.user -smbind-pass secret -subdomain a097455b
 
-  (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for)
+  (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for;
+   -s defaults to https://acme.uni-bremen.de, the university's acme-dns server)
 `}
 )
 
@@ -75,14 +75,15 @@ To get help for specific command, use:
 	// Usage examples.
 	fmt.Printf(`
 EXAMPLE USAGE:
-  Create an acme-dns account for domain example.org using smbind credentials:
-    acme-dns-client register -d example.org -acme-dns-domain acme.example.org \
-        -smbind-user jane.doe -smbind-pass secret -subdomain a097455b
+  Create an acme-dns account for domain your-site.uni-bremen.de using your
+  smbind credentials (university defaults: acme-dns at acme.uni-bremen.de):
+    acme-dns-client register -d your-site.uni-bremen.de \
+        -smbind-user your.smbind.user -smbind-pass secret -subdomain a097455b
 
   (omitted -smbind-user / -smbind-pass / -subdomain will be prompted for)
 
-  Check the configuration of example.org and the corresponding acme-dns account:
-    acme-dns-client check -d example.org
+  Check the configuration of your-site.uni-bremen.de and the corresponding acme-dns account:
+    acme-dns-client check -d your-site.uni-bremen.de
 
   Check the configuration of all the domains and acme-dns accounts registered on this machine:
     acme-dns-client check

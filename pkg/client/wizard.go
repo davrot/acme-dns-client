@@ -14,14 +14,16 @@ You can add either or both of them based on your needs.
 acme-dns-client will now proceed to check for the CAA records every 15 seconds and will continue after they're added
 `
 	CAA_INFO_ACCOUNT_NOTFOUND = `Could not find ACME accounts created by supported ACME clients on the system. Please add a CAA
-record manually. For this you are going to need to look into how your client stores the ACME account URI, modify the 
-example CAA record below accordingly and add it to your DNS zone:
+record manually. For HARICA (the university's certificate authority) the record is:
 ---------------------------
 
-%[1]s.         IN    CAA    0 issue "letsencrypt.org; validationmethods=dns-01; accounturi=https://acme-v01.api.letsencrypt.org/acme/reg/ACCOUNTUID"
-%[1]s.         IN    CAA    0 issuewild "letsencrypt.org; validationmethods=dns-01; accounturi=https://acme-v01.api.letsencrypt.org/acme/reg/ACCOUNTUID"
+%[1]s.         IN    CAA    0 issue "harica.gr"
+%[1]s.         IN    CAA    0 issuewild "harica.gr"
 
 ---------------------------
+If you use a different CA, replace "harica.gr" with that CA's domain (or use the
+"issue <ca-domain>; validationmethods=dns-01; accounturi=<ACME account URI>" form to
+pin the record to a specific ACME account).
 `
 )
 

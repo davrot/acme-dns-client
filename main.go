@@ -42,7 +42,7 @@ func main() {
 	registerFlags.StringVar(&conf.DNSServer, "ns", "1.1.1.1:53", "Fallback DNS server and port to use for lookups")
 	registerFlags.StringVar(&conf.Domain, "d", "", "Target domain name")
 	registerFlags.StringVar(&conf.Server, "s",
-		"https://auth.acme-dns.io", "Acme-dns server instance to use")
+		"https://acme.uni-bremen.de", "Acme-dns server instance to use (university default)")
 	registerFlags.StringVar(&conf.SmbindUser, "smbind-user", "",
 		"smbind username used for the acme-dns-smbind permission check (prompted if empty)")
 	registerFlags.StringVar(&conf.SmbindPass, "smbind-pass", "",
@@ -50,7 +50,7 @@ func main() {
 	registerFlags.StringVar(&conf.Subdomain, "subdomain", "",
 		"acme-dns subdomain label under the acme-dns domain (prompted if empty)")
 	registerFlags.StringVar(&conf.AcmeDnsDomain, "acme-dns-domain", "",
-		"the acme-dns server's domain/zone (e.g. the smbind zone). Defaults to -d")
+		"the acme-dns server's domain/zone (e.g. the smbind zone). Defaults to acme.uni-bremen.de (university)")
 	registerFlags.BoolVar(&client.NoPrompt, "no-prompt", false,
 		"answer no to every prompt without reading stdin, for use from scripts")
 
@@ -65,7 +65,7 @@ func main() {
 
 	// Server flag for validation
 	flag.StringVar(&conf.Server, "s",
-		"https://auth.acme-dns.io", "Acme-dns server instance to use")
+		"https://acme.uni-bremen.de", "Acme-dns server instance to use (university default)")
 
 	err := preflight()
 	if err != nil {

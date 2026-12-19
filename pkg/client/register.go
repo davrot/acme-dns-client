@@ -79,7 +79,9 @@ func (c *AcmednsClient) Register() bool {
 
 	acmeDnsDomain := c.Config.AcmeDnsDomain
 	if acmeDnsDomain == "" {
-		acmeDnsDomain = c.Config.Domain
+		// University of Bremen default: the dedicated acme-dns smbind zone.
+		// Other deployments must pass -acme-dns-domain explicitly.
+		acmeDnsDomain = "acme.uni-bremen.de"
 	}
 
 	cstate.Account = goacmedns.Account{
