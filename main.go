@@ -51,6 +51,8 @@ func main() {
 		"acme-dns subdomain label under the acme-dns domain (prompted if empty)")
 	registerFlags.StringVar(&conf.AcmeDnsDomain, "acme-dns-domain", "",
 		"the acme-dns server's domain/zone (e.g. the smbind zone). Defaults to -d")
+	registerFlags.BoolVar(&client.NoPrompt, "no-prompt", false,
+		"answer no to every prompt without reading stdin, for use from scripts")
 
 	registerFlags.Usage = FSUsage(registerFlags)
 
@@ -94,7 +96,9 @@ func main() {
 		registerFlags.Parse(os.Args[2:])
 		// Remove *. as the wildcard CNAME path is the same as the main domains
 		conf.Domain = strings.Replace(conf.Domain, "*.", "", -1)
-		adnsClient.Register()
+		if !adnsClient.Register() {
+			os.Exit(1)
+		}
 	case "list":
 		listFlags.Parse(os.Args[2:])
 		adnsClient.List()

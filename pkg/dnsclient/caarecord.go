@@ -12,25 +12,25 @@ var (
 )
 
 type CAARecord struct {
-	Tag string
-	Issuer string
+	Tag               string
+	Issuer            string
 	ValidationMethods []string
-	AccountUri	string
-	Data string
+	AccountUri        string
+	Data              string
 }
 
-//NewRecord creates a new Record instance
+// NewRecord creates a new Record instance
 func NewRecord() CAARecord {
 	return CAARecord{
-		Tag: "",
-		Issuer: "",
+		Tag:               "",
+		Issuer:            "",
 		ValidationMethods: make([]string, 0),
-		AccountUri: "",
+		AccountUri:        "",
 	}
 }
 
 type CAACheckResult struct {
-	HasCAA bool
+	HasCAA        bool
 	HasAccountUri bool
 }
 
@@ -44,8 +44,8 @@ func (c *CAARecord) IsSet() bool {
 	return len(c.Issuer) > 0
 }
 
-//CheckCAA performs checks to CAA records in order to determine if the domain has a CAA record and if the CAA
-//record includes AccountURI parameter.
+// CheckCAA performs checks to CAA records in order to determine if the domain has a CAA record and if the CAA
+// record includes AccountURI parameter.
 func (c *Client) CheckCAA(domain string) (CAACheckResult, error) {
 	var check = CAACheckResult{}
 	records, err := c.GetCAA(domain)
@@ -55,7 +55,7 @@ func (c *Client) CheckCAA(domain string) (CAACheckResult, error) {
 	if len(records) > 0 {
 		check.HasCAA = true
 	}
-	for _, r := range records  {
+	for _, r := range records {
 		if r.HasAccountURI() {
 			check.HasAccountUri = true
 		}
@@ -63,8 +63,9 @@ func (c *Client) CheckCAA(domain string) (CAACheckResult, error) {
 	return check, nil
 }
 
-//GetCAA fetches the CAA records for a domain
-func (c *Client) GetCAA(domain string) ([]CAARecord, error) {
+// getCAACNAMEChain fetches the CAA records for a domain, following CNAME
+// records when the answer comes from a recursive resolver (RA set).
+func (c *Client) getCAACNAMEChain(domain string, cnameChain []string) ([]CAARecord, error) {
 	records := []CAARecord{}
 	msg := new(dns.Msg)
 	msg.SetQuestion(dns.Fqdn(domain), dns.TypeCAA)
@@ -82,13 +83,30 @@ func (c *Client) GetCAA(domain string) ([]CAARecord, error) {
 	}
 
 	for _, a := range in.Answer {
-		if caa, ok := a.(*dns.CAA); ok {
-			rec, err := ParseNewRecord(caa)
+		switch rr := a.(type) {
+		case *dns.CAA:
+			rec, err := ParseNewRecord(rr)
 			if err != nil {
 				return records, fmt.Errorf("Encountered an error while trying to parse CAA record: %s", err)
 			}
 			records = append(records, rec)
-		} else {
+
+		case *dns.CNAME:
+			if !in.RecursionAvailable {
+				loop := rr.Hdr.Name == rr.Target
+				for _, seen := range cnameChain {
+					if seen == rr.Target {
+						loop = true
+						break
+					}
+				}
+				if loop {
+					return nil, fmt.Errorf("CNAME loop detected in answer to CAA query to domain %s\n", domain)
+				}
+				return c.getCAACNAMEChain(rr.Target, append(cnameChain, domain))
+			}
+
+		default:
 			return records, fmt.Errorf("Unexpected record returned with CAA query to domain %s\n", domain)
 		}
 	}
@@ -98,7 +116,12 @@ func (c *Client) GetCAA(domain string) ([]CAARecord, error) {
 	return records, err
 }
 
-//ParseNewRecord parses a CAA entry, and returns a new Record instance
+// GetCAA fetches the CAA records for a domain
+func (c *Client) GetCAA(domain string) ([]CAARecord, error) {
+	return c.getCAACNAMEChain(domain, nil)
+}
+
+// ParseNewRecord parses a CAA entry, and returns a new Record instance
 func ParseNewRecord(caa *dns.CAA) (CAARecord, error) {
 	var err error
 	r := NewRecord()
@@ -125,7 +148,7 @@ func ParseNewRecord(caa *dns.CAA) (CAARecord, error) {
 	return r, err
 }
 
-//parseCAAField returns key-value pair of CAA attribute
+// parseCAAField returns key-value pair of CAA attribute
 func parseCAAField(input string) (string, string, error) {
 	fields := strings.Split(input, "=")
 	if len(fields) < 2 {
@@ -134,7 +157,7 @@ func parseCAAField(input string) (string, string, error) {
 	return strings.TrimSpace(fields[0]), strings.TrimSpace(fields[1]), nil
 }
 
-//parseCAAValidationMethods returns a list of valid CAA validation methods
+// parseCAAValidationMethods returns a list of valid CAA validation methods
 func parseCAAValidationMethods(input string) []string {
 	return strings.Split(input, ",")
 }

@@ -57,6 +57,10 @@ acme-dns subdomain. There is no registration call to the server: the acme-dns-sm
 that your smbind account is allowed to modify the zone of the updated subdomain, and declines the update otherwise.
 Any of `-smbind-user`, `-smbind-pass`, `-subdomain` that are not given will be prompted for interactively.
 
+For scripted setups, add `-no-prompt`: every prompt is answered "no" without reading stdin, so the CNAME record to
+create is printed and the command exits instead of waiting for it. `register` exits non-zero if the account can't
+be saved.
+
 The only DNS records this flow needs are a single `_acme-challenge` **CNAME** in your zone (pointing to the
 subdomain on the acme-dns domain) and the **TXT** record the acme-dns server answers for that subdomain. The server
 stores nothing else, so there is no way to abuse it for anything beyond the ACME challenge.

@@ -33,7 +33,8 @@ they're not enabled in the production yet. It is still be worthwhile to configur
 `
 )
 
-// Register sets up the local acme-dns account for the domain.
+// Register sets up the local acme-dns account for the domain. It reports
+// success so scripted callers can act on a non-zero exit code.
 //
 // Unlike stock acme-dns, the acme-dns-smbind server does not issue
 // credentials: the account's username/password ARE the smbind
@@ -41,7 +42,7 @@ they're not enabled in the production yet. It is still be worthwhile to configur
 // this account to modify the zone of the updated subdomain. The smbind
 // user, password and subdomain therefore come from the operator (flags or
 // interactive prompts), not from the server.
-func (c *AcmednsClient) Register() {
+func (c *AcmednsClient) Register() bool {
 	cstate := c.ConfigurationState(c.Config.Domain)
 
 	smbindUser := c.Config.SmbindUser
@@ -73,7 +74,7 @@ func (c *AcmednsClient) Register() {
 	}
 	if smbindUser == "" || smbindPass == "" || subdomain == "" {
 		PrintError("smbind username, smbind password and subdomain are all required", 0)
-		return
+		return false
 	}
 
 	acmeDnsDomain := c.Config.AcmeDnsDomain
@@ -92,13 +93,13 @@ func (c *AcmednsClient) Register() {
 	c.Debug("Adding the smbind acme-dns account to storage state")
 	if err := c.Storage.Put(c.Config.Domain, cstate.Account); err != nil {
 		PrintError(fmt.Sprintf("%s", err), 0)
-		return
+		return false
 	}
 
 	c.Debug("Saving the acme-dns account storage to disk")
 	if err := c.Storage.Save(); err != nil {
 		PrintError(fmt.Sprintf("%s", err), 0)
-		return
+		return false
 	}
 	PrintSuccess(fmt.Sprintf("acme-dns account for domain %s saved (smbind user %s, subdomain %s)\n",
 		c.Config.Domain, smbindUser, subdomain), 0)
@@ -132,6 +133,7 @@ func (c *AcmednsClient) Register() {
 			c.CAASetupWizard(c.Config.Domain)
 		}
 	}
+	return true
 }
 
 func (c *AcmednsClient) PrintRegistrationInfo(domain string, account goacmedns.Account) {
