@@ -147,7 +147,10 @@ smbind credentials, then let Certbot issue the certificate.
 
 ### Step 1 — DNS records (one-time, per domain)
 
-In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
+At the University of Bremen the CNAME record is created by the **central DNS team** —
+regular smbind users may only add A records to their own zones. File a request with the
+central team (contact via the [university DNS service page](https://www.uni-bremen.de/dezernat8/basisdienste/weitere-it-dienste/domain-name-service-dns))
+and hand them this exact record for your domain:
 
 1. **CNAME** — this is what points the challenge to the acme-dns server:
 
@@ -165,7 +168,13 @@ In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
    Until the delegation exists, the challenge TXT cannot be reached by the CA and the
    certificate request will time out.
 
-2. **CAA (optional)** — restrict your domain's certificates to HARICA:
+   **Why one CNAME per site, not one for all sites?** Every issuance needs its own 43-char
+   challenge token, and one DNS name can only hold one value — a shared redirect (e.g. a
+   wildcard) would make two sites overwrite each other's challenge. The CNAME is created
+   **once** per site and is reused by all future renewals of that site.
+
+2. **CAA (optional)** — the central team can add this in the same request, to restrict your
+   domain's certificates to HARICA:
 
    ```
    your-site.uni-bremen.de.  CAA  0 issue "harica.gr"
