@@ -17,8 +17,7 @@ the `-s` / `-acme-dns-domain` flags and see [For other institutions](#for-other-
 
 - **http-01 (default, no acme-dns):** if your host can serve
   `http://<domain>/.well-known/acme-challenge/`, use plain certbot http-01 — no acme-dns
-  needed at all. University guide:
-  <https://mscneuro.neuro.uni-bremen.de/index.php/AMCE_SSL>
+  needed at all. Full setup guide: [http-01 setup (no acme-dns)](#http-01-setup-no-acme-dns) below.
 - **dns-01 (this client):** use it when http-01 is impossible — Docker hosts without port 80
   exposed, cloud VMs, firewalled or NATed systems, etc.
 - **No challenge at all:** if your domain already has an active **Domain Control Validation
@@ -34,12 +33,110 @@ build it from source (requires Go 1.27 or newer):
 ```
 git clone https://github.com/davrot/acme-dns-client
 cd acme-dns-client
-go build
+make            # or: go build
 sudo mv acme-dns-client /usr/local/bin
 ```
 
 It is designed to run on the same machine as Certbot, since it reads Certbot's configuration
 and acts as its authentication hook.
+
+## http-01 setup (no acme-dns)
+
+If your host can serve `http://<domain>/.well-known/acme-challenge/`, no acme-dns is needed
+at all — plain certbot http-01 is enough. The following is the university's standard
+Docker + nginx flow, rewritten from the mscneuro wiki
+(<https://mscneuro.neuro.uni-bremen.de/index.php/AMCE_SSL>) so it survives the wiki.
+
+The **Key ID**, **HMAC Key** and **Server URL** for all certbot commands below come from
+[CertManager](https://cm.harica.gr/Acme) (Academic Login) — the same account as in
+[Step 3](#step-3--get-the-certificate-certbot--harica).
+
+### 1. Serve the challenge directory
+
+Create the challenge directory on the host and let nginx serve it on port 80 — the ACME
+location **must come before** the HTTPS redirect:
+
+```nginx
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    # ACME challenge — must come before the redirect
+    location /.well-known/acme-challenge/ {
+        root /var/www/acme;
+    }
+    # Everything else redirects to HTTPS
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+```
+
+Mount it into the nginx container (read-only is fine) and reload:
+
+```yaml
+volumes:
+  - "./nginx.conf:/etc/nginx/nginx.conf:ro"
+  - "/var/www/acme:/var/www/acme:ro"
+```
+
+```bash
+cd /your/nginx/compose/dir
+docker compose up -d nginx
+```
+
+If port 80 is firewalled, open it first, e.g. `sudo ufw-docker allow nginx 80/tcp`.
+
+### 2. Issue the first certificate
+
+```bash
+sudo apt install -y certbot
+
+sudo certbot certonly \
+  --webroot --webroot-path /var/www/acme \
+  --non-interactive --agree-tos \
+  --email <your-email> \
+  --eab-kid <Key ID> --eab-hmac-key <HMAC Key> \
+  --server <Server URL> \
+  --domain your.site.uni-bremen.de
+```
+
+Add further `--domain` flags for additional names — every one of them must be reachable
+over HTTP for the challenge.
+
+### 3. Deploy the new certificate
+
+Replace the manually mounted key/cert in the compose file with the letsencrypt paths:
+
+```yaml
+volumes:
+  - "./nginx.conf:/etc/nginx/nginx.conf:ro"
+  # - "./key.pem:/certs/key.pem:ro"
+  # - "./ca.pem:/certs/ca.pem:ro"
+  - "/etc/letsencrypt/live/your.site.uni-bremen.de/fullchain.pem:/certs/ca.pem:ro"
+  - "/etc/letsencrypt/live/your.site.uni-bremen.de/privkey.pem:/certs/key.pem:ro"
+  - "/var/www/acme:/var/www/acme:ro"
+```
+
+```bash
+docker compose up -d nginx
+```
+
+### 4. Automatic renewal
+
+Deploy hook so a renewed certificate is picked up by the web server automatically:
+
+```bash
+cat > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh <<'EOF'
+#!/bin/bash
+docker restart nginx        # or: docker compose -f /your/compose/file restart nginx
+EOF
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+```
+
+Check that the certbot timer exists (`systemctl list-timers | grep certbot`), test renewal
+with `sudo certbot renew --dry-run --server <Server URL>`, and force one when needed with
+`sudo certbot renew --force-renewal`.
 
 ## Step 1 — DNS records (one-time, per domain)
 
