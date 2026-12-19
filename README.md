@@ -55,6 +55,12 @@ In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
    label (e.g. derived from the hostname). The CNAME *name* must always be
    `_acme-challenge.your-site.uni-bremen.de.`; only the target changes per site.
 
+   The CNAME target must be under the acme-dns domain that is **delegated to the acme-dns
+   server** in the `uni-bremen.de` zone — a one-off operator step described in the
+   [server README](https://github.com/davrot/acme-dns-smbind#dns-records-to-set-up).
+   Until the delegation exists, the challenge TXT cannot be reached by the CA and the
+   certificate request will time out.
+
 2. **CAA (optional)** — restrict your domain's certificates to HARICA:
 
    ```
@@ -65,6 +71,13 @@ In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
 
 You do **not** need an A/AAAA/MX record on the acme-dns domain for this — the server answers
 the challenge TXT itself, and your own zone serves nothing but the CNAME.
+
+If the CNAME check in the next step behaves oddly (e.g. a local resolver caching stale
+answers), re-check against the university's authoritative nameservers directly:
+
+```
+sudo acme-dns-client check -d your-site.uni-bremen.de -ns 134.102.20.20:53
+```
 
 ## Step 2 — Register the acme-dns account
 
