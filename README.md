@@ -19,7 +19,8 @@ the `-s` / `-acme-dns-domain` flags and see [For other institutions](#for-other-
   `http://<domain>/.well-known/acme-challenge/`, use plain certbot http-01 — no acme-dns
   needed at all. Full setup guide: [http-01 setup (no acme-dns)](#http-01-setup-no-acme-dns) below.
 - **dns-01 (this client):** use it when http-01 is impossible — Docker hosts without port 80
-  exposed, cloud VMs, firewalled or NATed systems, etc.
+  exposed, cloud VMs, firewalled or NATed systems, etc. Full setup guide:
+  [dns-01 setup (via acme-dns)](#dns-01-setup-via-acme-dns) below.
 - **No challenge at all:** if your domain already has an active **Domain Control Validation
   (DCV)** in [HARICA CertManager](https://cm.harica.gr/), HARICA reuses that validation and
   will not ask any ACME challenge — request the certificate directly, no setup needed.
@@ -28,7 +29,8 @@ the `-s` / `-acme-dns-domain` flags and see [For other institutions](#for-other-
 
 This client only works with the [acme-dns-smbind](https://github.com/davrot/acme-dns-smbind)
 server; it does not speak the upstream registration protocol. There are no prebuilt binaries,
-build it from source (requires Go 1.27 or newer):
+build it from source (requires Go 1.27 or newer — `make setup` finds or installs the
+toolchain):
 
 ```
 git clone https://github.com/davrot/acme-dns-client
@@ -138,7 +140,12 @@ Check that the certbot timer exists (`systemctl list-timers | grep certbot`), te
 with `sudo certbot renew --dry-run --server <Server URL>`, and force one when needed with
 `sudo certbot renew --force-renewal`.
 
-## Step 1 — DNS records (one-time, per domain)
+## dns-01 setup (via acme-dns)
+
+Three steps: prepare the DNS records in smbind, register an acme-dns account with your
+smbind credentials, then let Certbot issue the certificate.
+
+### Step 1 — DNS records (one-time, per domain)
 
 In your domain's smbind zone (at `smbind.zfn.uni-bremen.de`), create:
 
@@ -176,7 +183,7 @@ answers), re-check against the university's authoritative nameservers directly:
 sudo acme-dns-client check -d your-site.uni-bremen.de -ns 134.102.20.20:53
 ```
 
-## Step 2 — Register the acme-dns account
+### Step 2 — Register the acme-dns account
 
 ```
 sudo acme-dns-client register -d your-site.uni-bremen.de \
@@ -204,7 +211,7 @@ the CNAME record to create is printed and the command exits instead of waiting f
 The client checks the CNAME for you (and optionally guides you through the CAA record). It
 monitors the DNS records until they are set up correctly.
 
-## Step 3 — Get the certificate (Certbot + HARICA)
+### Step 3 — Get the certificate (Certbot + HARICA)
 
 1. **Your HARICA ACME account:** log in to
    [CertManager](https://cm.harica.gr/Login) (Academic Login), open **ACME**, create your
