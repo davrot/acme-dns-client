@@ -29,7 +29,7 @@ func (c *AcmednsClient) CNAMESetupWizard(domain string) bool {
 	c.Debug("Trying to fetch existing account for the domain from storage")
 	acct, err := c.Storage.Fetch(c.Config.Domain)
 	if err != nil {
-		PrintError(fmt.Sprintf("Error while trying to fetch acme-dns account from storage: %s", err),0)
+		PrintError(fmt.Sprintf("Error while trying to fetch acme-dns account from storage: %s", err), 0)
 		return false
 	}
 	fmt.Printf(CNAME_INFO, domain, acct.FullDomain, domain, acct.FullDomain)

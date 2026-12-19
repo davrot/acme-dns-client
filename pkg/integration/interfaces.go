@@ -2,7 +2,7 @@ package integration
 
 type ACMEClient interface {
 	FindAccounts() ([]ACMEAccount, error)
-	Found()	bool
+	Found() bool
 	String() string
 	Name() string
 	FindValidationToken() (string, error)

@@ -36,12 +36,12 @@ func (c *CertbotClient) Name() string {
 	return "Certbot"
 }
 
-//NewCertbotClient returns a new CertbotClient instance
+// NewCertbotClient returns a new CertbotClient instance
 func NewCertbotClient() *CertbotClient {
 	return &CertbotClient{ConfigRoot: "/etc/letsencrypt"}
 }
 
-//Found checks if Certbot installation is found on the system, and config path
+// Found checks if Certbot installation is found on the system, and config path
 func (c *CertbotClient) Found() bool {
 	if _, err := os.Stat(c.ConfigRoot); !os.IsNotExist(err) {
 		return true
@@ -49,7 +49,7 @@ func (c *CertbotClient) Found() bool {
 	return false
 }
 
-//FindAccounts tries to search through Certbot configuration directory and to find ACME accounts registered using it
+// FindAccounts tries to search through Certbot configuration directory and to find ACME accounts registered using it
 func (c *CertbotClient) FindAccounts() ([]ACMEAccount, error) {
 	var accounts = make([]ACMEAccount, 0)
 	err := filepath.Walk(path.Join(c.ConfigRoot, "accounts"),
@@ -57,25 +57,25 @@ func (c *CertbotClient) FindAccounts() ([]ACMEAccount, error) {
 			if err != nil {
 				return err
 			}
- 			if !info.IsDir() && info.Name() == "regr.json" {
- 				newAcc, err := c.ParseAccountFile(pth)
- 				if err != nil {
- 					return err
+			if !info.IsDir() && info.Name() == "regr.json" {
+				newAcc, err := c.ParseAccountFile(pth)
+				if err != nil {
+					return err
 				}
- 				accounts = append(accounts, newAcc)
+				accounts = append(accounts, newAcc)
 			}
 			return err
 		})
 	return accounts, err
 }
 
-//ParseAccountFile parses Certbot account to a ACMEAccount struct
+// ParseAccountFile parses Certbot account to a ACMEAccount struct
 func (c *CertbotClient) ParseAccountFile(pth string) (ACMEAccount, error) {
 	var err error
 	cbacc := CertbotAccount{}
 	acmeacc := ACMEAccount{
 		FilePath: pth,
-		Client: "Certbot",
+		Client:   "Certbot",
 	}
 
 	data, err := ioutil.ReadFile(pth)

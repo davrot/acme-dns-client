@@ -10,16 +10,16 @@ var (
 )
 
 type CNAMERecord struct {
-	Domain string
+	Domain   string
 	HasCNAME bool
-	Target string
+	Target   string
 }
 
 func NewCNAMERecord() CNAMERecord {
 	return CNAMERecord{
-		Domain: "",
+		Domain:   "",
 		HasCNAME: false,
-		Target: "",
+		Target:   "",
 	}
 }
 
@@ -29,7 +29,7 @@ func (r *CNAMERecord) CorrectTarget(acmednsdomain string) bool {
 	return dns.Fqdn(acmednsdomain) == dns.Fqdn(r.Target)
 }
 
-//GetCNAME fetches the CNAME for ACME "magic" subdomain _acme-challenge for a domain
+// GetCNAME fetches the CNAME for ACME "magic" subdomain _acme-challenge for a domain
 func (c *Client) GetCNAME(domain string) (CNAMERecord, error) {
 	domain = "_acme-challenge." + domain
 	msg := new(dns.Msg)
@@ -47,9 +47,9 @@ func (c *Client) GetCNAME(domain string) (CNAMERecord, error) {
 	for _, a := range in.Answer {
 		if cname, ok := a.(*dns.CNAME); ok {
 			return CNAMERecord{
-				Domain: dns.Fqdn(domain),
+				Domain:   dns.Fqdn(domain),
 				HasCNAME: true,
-				Target: dns.Fqdn(cname.Target),
+				Target:   dns.Fqdn(cname.Target),
 			}, nil
 		} else {
 			return NewCNAMERecord(), fmt.Errorf("Unexpected record returned with CNAME query to domain %s\n", domain)

@@ -7,9 +7,9 @@ import (
 )
 
 type ACMEAccount struct {
-	URI string
-	Contact string
-	Client string
+	URI      string
+	Contact  string
+	Client   string
 	FilePath string
 }
 

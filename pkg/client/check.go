@@ -10,18 +10,18 @@ import (
 )
 
 type ConfigurationState struct {
-	Domain string
+	Domain  string
 	Account goacmedns.Account
-	CNAME dnsclient.CNAMERecord
-	CAA []dnsclient.CAARecord
+	CNAME   dnsclient.CNAMERecord
+	CAA     []dnsclient.CAARecord
 }
 
 func NewConfigurationState(domain string) ConfigurationState {
 	return ConfigurationState{
-		Domain: domain,
+		Domain:  domain,
 		Account: goacmedns.Account{},
-		CNAME: dnsclient.CNAMERecord{},
-		CAA: make([]dnsclient.CAARecord, 0),
+		CNAME:   dnsclient.CNAMERecord{},
+		CAA:     make([]dnsclient.CAARecord, 0),
 	}
 }
 
@@ -74,7 +74,7 @@ func (c *AcmednsClient) ConfigurationState(domain string) ConfigurationState {
 // a fresh `goacmedns.Account` object if not found.
 func (c *AcmednsClient) acmeDnsAccountForDomain(domain string) (goacmedns.Account, error) {
 	adnsacct, err := c.Storage.Fetch(domain)
-	if err != nil && err != goacmedns.ErrDomainNotFound{
+	if err != nil && err != goacmedns.ErrDomainNotFound {
 		return goacmedns.Account{}, err
 	} else if err == goacmedns.ErrDomainNotFound {
 		return goacmedns.Account{}, nil
@@ -94,7 +94,7 @@ func (c *AcmednsClient) PrintAcmednsAccountInfo(cstate ConfigurationState) {
 	if cstate.Account.FullDomain == "" {
 		PrintError("No acme-dns account registered", 1)
 	} else {
-		PrintSuccess("Registered acme-dns account found!",1)
+		PrintSuccess("Registered acme-dns account found!", 1)
 		if cstate.CNAME.CorrectTarget(cstate.Account.FullDomain) {
 			PrintSuccess("CNAME record found and set up correctly!", 1)
 		} else if cstate.CNAME.Target != "" {
@@ -129,7 +129,7 @@ func (c *ConfigurationState) PrintCAAResults() {
 func (c *ConfigurationState) HasCAA() bool {
 	for _, r := range c.CAA {
 		if r.IsSet() {
-			 return true
+			return true
 		}
 	}
 	return false
